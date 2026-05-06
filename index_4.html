@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>산따먹기</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap');
+    * { box-sizing:border-box; margin:0; padding:0; }
+
+    body {
+      font-family:'Jua', cursive;
+      background-color:#fffde0;
+      background-image:
+        repeating-linear-gradient(45deg,#ffeb99 0px,#ffeb99 2px,transparent 2px,transparent 18px),
+        repeating-linear-gradient(-45deg,#ffeb99 0px,#ffeb99 2px,transparent 2px,transparent 18px);
+      min-height:100vh;
+      color:#111;
+    }
+
+    /* 무지개 헤더 */
+    .header {
+      background:linear-gradient(180deg,#ff0090 0%,#ff6600 35%,#ffff00 65%,#ffcc00 100%);
+      padding:10px 16px 12px;
+      text-align:center;
+      border-bottom:5px solid #000;
+      position:relative;
+    }
+    .header h1 {
+      font-family:'Gaegu',cursive;
+      font-size:38px;
+      color:#fff;
+      text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;
+      letter-spacing:2px;
+      animation:shake 0.5s infinite;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+    }
+    @keyframes shake { 0%,100%{transform:rotate(-1deg)} 50%{transform:rotate(1deg)} }
+
+    .header-sub {
+      font-size:12px;
+      color:#ffff00;
+      text-shadow:1px 1px 0 #000;
+      margin-top:4px;
+      animation:blink 0.8s step-end infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .visit-counter {
+      position:absolute; right:8px; top:8px;
+      background:#000080; color:#00ff00;
+      font-size:10px; padding:3px 7px;
+      border:2px solid #00ff00;
+      font-family:monospace;
+    }
+
+    /* 공지 띠 */
+    .notice {
+      background:repeating-linear-gradient(90deg,#000 0px,#000 14px,#ffff00 14px,#ffff00 28px);
+      padding:6px 16px;
+      text-align:center;
+      font-size:12px;
+      font-weight:bold;
+      color:#000;
+      border-bottom:3px solid #000;
+    }
+    .notice span { background:#ffff00; padding:0 6px; }
+
+    /* 탭 */
+    .tabs { display:flex; background:#c0c0c0; border-bottom:4px solid #000; }
+    .tab {
+      flex:1; padding:9px 4px;
+      font-size:13px; font-weight:bold;
+      font-family:'Jua',cursive;
+      border:none; border-right:3px solid #000;
+      cursor:pointer; color:#333;
+      background:#c0c0c0;
+    }
+    .tab:last-child { border-right:none; }
+    .tab.active { background:#fffde0; color:#cc0000; border-top:4px solid #cc0000; }
+
+    /* 컨텐츠 */
+    .content { max-width:680px; margin:0 auto; padding:12px; }
+    .section { display:none; }
+    .section.show { display:block; }
+
+    /* 섹션 타이틀 — ★ 현황판 ★ */
+    .section-title {
+      text-align:center;
+      font-size:15px;
+      font-weight:bold;
+      color:#cc6600;
+      margin-bottom:10px;
+      letter-spacing:4px;
+    }
+
+    /* 통계 — 삐뚤빼뚤 카드 */
+    .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+    .stat-card {
+      padding:10px 6px; text-align:center;
+      border:3px solid #000;
+      box-shadow:4px 4px 0 #000;
+    }
+    .stat-card:nth-child(1) { background:#fff; transform:rotate(-1.5deg); }
+    .stat-card:nth-child(2) { background:#ffcccc; transform:rotate(1deg); }
+    .stat-card:nth-child(3) { background:#ccffcc; transform:rotate(-0.8deg); }
+    .stat-num { font-family:'Gaegu',cursive; font-size:30px; font-weight:700; line-height:1; }
+    .stat-label { font-size:11px; color:#555; margin-top:3px; }
+
+    /* GPS 박스 — 파란 배경 초록 글씨 */
+    .gps-box {
+      background:#000080;
+      color:#00ff00;
+      border:3px solid #ffff00;
+      padding:12px 14px;
+      margin-bottom:12px;
+      font-size:12px;
+    }
+    .gps-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:6px; }
+    .gps-status { display:flex; align-items:center; gap:6px; font-weight:bold; }
+    .gps-dot { width:10px; height:10px; border-radius:50%; background:#333; flex-shrink:0; }
+    .gps-dot.on  { background:#00ff00; box-shadow:0 0 6px #00ff00; }
+    .gps-dot.err { background:#ff0000; }
+    .gps-btn {
+      padding:5px 12px; background:#ffff00; color:#000;
+      border:2px solid #00ff00; font-family:'Jua',cursive;
+      font-size:12px; cursor:pointer; font-weight:bold; white-space:nowrap;
+    }
+    .gps-btn:disabled { opacity:0.45; cursor:not-allowed; }
+    .gps-info { color:#aaffaa; line-height:1.7; }
+    .gps-coords { color:#006600; font-size:10px; font-family:monospace; margin-top:3px; }
+
+    /* 근처 배너 */
+    .near-banner {
+      background:#ffff00; border:4px solid #ff0000;
+      padding:10px 14px; margin-bottom:12px;
+      text-align:center; display:none;
+      animation:pulse 0.5s infinite;
+    }
+    .near-banner.show { display:block; }
+    @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.015)} }
+    .near-title { font-size:15px; font-weight:bold; color:#ff0000; }
+    .near-sub { font-size:12px; color:#333; margin-top:2px; }
+
+    /* 필터 */
+    .filter-row { display:flex; gap:8px; margin-bottom:12px; }
+    .filter-row input, .filter-row select {
+      padding:8px 10px; border:3px solid #000;
+      font-family:'Jua',cursive; font-size:13px;
+      background:#fff; box-shadow:3px 3px 0 #000; outline:none;
+    }
+    .filter-row input { flex:1; }
+
+    /* 산 카드 그리드 */
+    .mountain-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+    @media(max-width:460px){ .mountain-grid { grid-template-columns:1fr; } }
+
+    .mtn-card {
+      background:#fff; border:3px solid #000;
+      box-shadow:5px 5px 0 #000;
+      cursor:pointer; transition:transform 0.1s;
+      overflow:hidden;
+    }
+    .mtn-card:nth-child(odd)  { transform:rotate(-0.7deg); }
+    .mtn-card:nth-child(even) { transform:rotate(0.5deg); }
+    .mtn-card:hover { transform:rotate(0deg) scale(1.02); }
+    .mtn-card.nearby {
+      border-color:#ff0000; border-width:4px;
+      box-shadow:5px 5px 0 #ff0000;
+      animation:card-shake 0.3s infinite;
+    }
+    @keyframes card-shake { 0%,100%{transform:rotate(-1deg)} 50%{transform:rotate(1deg)} }
+
+    /* 카드 상단 색 띠 */
+    .mtn-top-bar { height:6px; }
+
+    .mtn-body { padding:11px 12px; }
+    .mtn-head { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:4px; }
+    .mtn-emoji { font-size:26px; line-height:1; }
+    .mtn-alt { font-size:10px; background:#000; color:#fff; padding:2px 6px; font-family:monospace; }
+    .mtn-name { font-family:'Gaegu',cursive; font-size:19px; font-weight:700; margin-bottom:1px; }
+    .mtn-loc { font-size:10px; color:#aaa; margin-bottom:6px; }
+    .mtn-dist { font-size:11px; color:#666; margin-bottom:5px; }
+    .mtn-dist.close { color:#ff0000; font-weight:bold; animation:blink 0.7s step-end infinite; }
+
+    /* 소유 표시 — 테두리 박스 */
+    .owner-tag {
+      display:inline-block; font-size:12px; font-weight:bold;
+      padding:2px 9px; border:2px solid #000;
+      margin-bottom:3px;
+    }
+    .mtn-history { font-size:10px; color:#aaa; }
+
+    .conquer-btn {
+      width:100%; margin-top:9px; padding:8px;
+      border:3px solid #000; font-size:13px; font-weight:bold;
+      font-family:'Jua',cursive; cursor:pointer;
+      box-shadow:3px 3px 0 #000; transition:all 0.1s;
+    }
+    .conquer-btn { background:#ffff00; color:#000; }
+    .conquer-btn:hover { transform:translate(2px,2px); box-shadow:1px 1px 0 #000; }
+    .conquer-btn.gps-ready {
+      background:#ff6600; color:#fff; border-color:#ff0000;
+      animation:blink 0.5s step-end infinite;
+    }
+    .conquer-btn.locked { background:#ccc; color:#888; border-color:#bbb; box-shadow:none; cursor:not-allowed; }
+
+    /* 랭킹 */
+    .uni-list { display:flex; flex-direction:column; gap:8px; }
+    .uni-row {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; border:3px solid #000;
+      box-shadow:4px 4px 0 #000;
+    }
+    .uni-row:nth-child(1) { background:#fff9c4; border-color:#ffaa00; box-shadow:4px 4px 0 #ffaa00; transform:rotate(-0.4deg); }
+    .uni-row:nth-child(2) { background:#f5f5f5; transform:rotate(0.2deg); }
+    .uni-row:nth-child(3) { background:#fff0e0; transform:rotate(-0.3deg); }
+    .uni-row:nth-child(n+4) { background:#fff; }
+
+    .rank-label { font-family:'Gaegu',cursive; font-size:18px; font-weight:700; color:#cc0000; min-width:24px; }
+    .uni-circle {
+      width:38px; height:38px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:12px; font-weight:700; color:#fff;
+      flex-shrink:0; border:2px solid #000;
+    }
+    .uni-info { flex:1; min-width:0; }
+    .uni-name  { font-family:'Gaegu',cursive; font-size:15px; font-weight:700; }
+    .uni-title { font-size:11px; margin-top:1px; }
+    .uni-mtns  { font-size:10px; color:#aaa; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:230px; }
+    .uni-score { font-family:'Gaegu',cursive; font-size:22px; font-weight:700; }
+
+    /* 피드 */
+    .feed-list { display:flex; flex-direction:column; gap:10px; }
+    .feed-item {
+      background:#fff; border:3px solid #000;
+      padding:12px 14px; box-shadow:4px 4px 0 #000;
+      position:relative;
+    }
+    .feed-item::before {
+      content:"★"; position:absolute;
+      top:-9px; left:10px;
+      background:#ffff00; border:2px solid #000;
+      padding:0 4px; font-size:10px;
+    }
+    .feed-item:nth-child(odd)  { transform:rotate(-0.3deg); }
+    .feed-item:nth-child(even) { transform:rotate(0.3deg); }
+    .feed-date { font-size:11px; color:#aaa; font-family:monospace; margin-bottom:4px; }
+    .feed-text { font-size:15px; line-height:1.7; }
+    .feed-tags { display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+    .feed-tag  { font-size:11px; font-weight:bold; padding:2px 8px; border:2px solid #000; }
+    .feed-gps  { font-size:11px; color:#008000; border:2px solid #008000; padding:2px 8px; font-weight:bold; }
+
+    /* 모달 */
+    .modal-overlay {
+      display:none; position:fixed; inset:0;
+      background:rgba(0,0,128,0.82);
+      z-index:200; align-items:center; justify-content:center; padding:20px;
+    }
+    .modal-overlay.show { display:flex; }
+    .modal {
+      background:#fff; border:5px solid #000;
+      padding:20px; width:100%; max-width:320px;
+      box-shadow:8px 8px 0 #000; transform:rotate(-1deg);
+    }
+    .modal-eye { font-size:11px; color:#cc0000; font-weight:bold; letter-spacing:1px; margin-bottom:4px; }
+    .modal h3  { font-family:'Gaegu',cursive; font-size:20px; color:#cc0000; margin-bottom:6px; }
+    .modal-desc { font-size:12px; color:#555; line-height:1.6; margin-bottom:10px; }
+    .modal-gps {
+      font-size:12px; padding:9px 11px; border:2px solid #000;
+      margin-bottom:10px; line-height:1.5; font-family:monospace;
+    }
+    .modal-gps.ok   { background:#ccffcc; color:#004400; }
+    .modal-gps.fail { background:#ffcccc; color:#880000; }
+    .modal-gps.loading { background:#ccccff; color:#000066; }
+    .modal select {
+      width:100%; padding:8px 10px; border:3px solid #000;
+      font-family:'Jua',cursive; font-size:14px;
+      margin-bottom:10px; background:#fff; cursor:pointer;
+    }
+    .modal-btns { display:flex; gap:8px; }
+    .modal-btn {
+      flex:1; padding:9px; border:3px solid #000;
+      font-size:14px; font-weight:bold;
+      font-family:'Jua',cursive; cursor:pointer;
+      box-shadow:3px 3px 0 #000; background:#eee;
+    }
+    .modal-btn:hover:not(:disabled) { transform:translate(2px,2px); box-shadow:1px 1px 0 #000; }
+    .modal-btn.confirm { background:#ff6600; color:#fff; border-color:#cc0000; }
+    .modal-btn.confirm:disabled { background:#ccc; color:#888; border-color:#bbb; box-shadow:none; cursor:not-allowed; }
+
+    /* 토스트 */
+    .toast {
+      position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+      background:#ff0000; color:#ffff00;
+      padding:10px 22px; font-size:14px; font-family:'Gaegu',cursive;
+      border:3px solid #000; box-shadow:4px 4px 0 #000;
+      z-index:999; opacity:0; transition:opacity 0.25s;
+      pointer-events:none; white-space:nowrap; max-width:92vw; text-align:center;
+    }
+    .toast.show { opacity:1; }
+
+    .footer {
+      text-align:center; padding:16px; font-size:10px;
+      color:#aaa; font-family:monospace; line-height:2;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="visit-counter">방문자수: 0003<span id="vcnt">1337</span></div>
+  <h1>
+    <span>🏔</span>
+    산 따먹기
+    <span>🏔</span>
+  </h1>
+  <div class="header-sub">★ 인서울 대학교 영토전쟁 NO.1 싸이트 ★ 무단복제 금지 ★</div>
+</div>
+
+<div class="notice">
+  <span>📢 실제로 산에 올라가야 점령됩니다. 집에서 하면 안됨.</span>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('mountains')">🗺️ 산목록</button>
+  <button class="tab" onclick="showTab('ranking')">🏆 랭킹</button>
+  <button class="tab" onclick="showTab('feed')">📜 전적</button>
+</div>
+
+<div class="content">
+
+  <!-- 산목록 -->
+  <div class="section show" id="tab-mountains">
+    <div class="section-title">★ ★ ★ 현황판 ★ ★ ★</div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num">14</div>
+        <div class="stat-label">서울산 총합</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-conquered" style="color:#cc0000">4</div>
+        <div class="stat-label">따먹힌산</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-virgin" style="color:#008000">10</div>
+        <div class="stat-label">순결한산🌿</div>
+      </div>
+    </div>
+
+    <div class="gps-box">
+      <div class="gps-top">
+        <div class="gps-status">
+          <div class="gps-dot" id="gps-dot"></div>
+          <span id="gps-label">GPS연결안됨</span>
+        </div>
+        <button class="gps-btn" id="gps-btn" onclick="startGPS()">📡 위치확인</button>
+      </div>
+      <div class="gps-info" id="gps-info">
+        위치허용하면 근처산까지 거리알려줌<br>
+        정상500m이내에서만 점령가능!!!!
+      </div>
+      <div class="gps-coords" id="gps-coords"></div>
+    </div>
+
+    <div class="near-banner" id="near-banner">
+      <div class="near-title" id="near-title">🚨 근처에 따먹을 수 있는 산 있음!! 🚨</div>
+      <div class="near-sub" id="near-sub"></div>
+    </div>
+
+    <div class="filter-row">
+      <input type="text" id="search-input" placeholder="🔍 산이름검색.." oninput="renderMountains()">
+      <select id="filter-status" onchange="renderMountains()">
+        <option value="all">전체</option>
+        <option value="owned">따먹힌것</option>
+        <option value="virgin">순결한것</option>
+      </select>
+    </div>
+
+    <div class="mountain-grid" id="mountain-grid"></div>
+  </div>
+
+  <!-- 랭킹 -->
+  <div class="section" id="tab-ranking">
+    <div class="section-title">★ 명예의전당 ★</div>
+    <div class="uni-list" id="uni-list"></div>
+  </div>
+
+  <!-- 피드 -->
+  <div class="section" id="tab-feed">
+    <div class="section-title">★ 전과기록부 ★</div>
+    <div class="feed-list" id="feed-list"></div>
+  </div>
+
+  <div class="footer">
+    만든이: 산따먹기개발팀 | 문의: 없음 | 저작권: 모름<br>
+    ※ 본 싸이트는 인터넷 익스플로러에서 가장 잘 보입니다
+  </div>
+
+</div>
+
+<!-- 모달 -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModalOutside(event)">
+  <div class="modal">
+    <div class="modal-eye">따먹기 선언</div>
+    <h3 id="modal-title">산을 노린다!!</h3>
+    <p class="modal-desc" id="modal-desc"></p>
+    <div class="modal-gps loading" id="modal-gps">📡 위치확인중...</div>
+    <select id="modal-uni"><option value="">학교선택하세요</option></select>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="closeModal()">취소ㅠ</button>
+      <button class="modal-btn confirm" id="confirm-btn" onclick="doConquer()" disabled>따먹기!! 🚩</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const MOUNTAINS=[
+  {id:1,name:"북한산",alt:837,emoji:"🏔",loc:"은평·종로·성북구",lat:37.6597,lng:126.9771},
+  {id:2,name:"도봉산",alt:740,emoji:"⛰",loc:"도봉구",lat:37.6898,lng:127.0136},
+  {id:3,name:"수락산",alt:638,emoji:"⛰",loc:"노원구",lat:37.6801,lng:127.0637},
+  {id:4,name:"관악산",alt:629,emoji:"⛰",loc:"관악·금천구",lat:37.4427,lng:126.9646},
+  {id:5,name:"청계산",alt:618,emoji:"⛰",loc:"서초구",lat:37.4271,lng:127.0614},
+  {id:6,name:"불암산",alt:510,emoji:"🪨",loc:"노원구",lat:37.6458,lng:127.1004},
+  {id:7,name:"삼성산",alt:481,emoji:"⛰",loc:"관악·금천구",lat:37.4300,lng:126.9400},
+  {id:8,name:"용마산",alt:348,emoji:"⛰",loc:"중랑구",lat:37.5648,lng:127.1046},
+  {id:9,name:"백악산",alt:342,emoji:"🏛",loc:"종로구",lat:37.5963,lng:126.9780},
+  {id:10,name:"인왕산",alt:338,emoji:"🪨",loc:"종로·서대문구",lat:37.5817,lng:126.9601},
+  {id:11,name:"구룡산",alt:306,emoji:"⛰",loc:"강남구",lat:37.4700,lng:127.0480},
+  {id:12,name:"남산",alt:270,emoji:"🗼",loc:"중구·용산구",lat:37.5512,lng:126.9882},
+  {id:13,name:"아차산",alt:295,emoji:"⛰",loc:"광진구",lat:37.5516,lng:127.1030},
+  {id:14,name:"안산",alt:296,emoji:"⛰",loc:"서대문구",lat:37.5760,lng:126.9367},
+];
+const UNIS=[
+  {name:"서울대",  short:"서울",color:"#003B7A"},{name:"고려대",  short:"고려",color:"#8B0000"},
+  {name:"연세대",  short:"연세",color:"#003087"},{name:"성균관대",short:"성균",color:"#005BAC"},
+  {name:"한양대",  short:"한양",color:"#E31837"},{name:"중앙대",  short:"중앙",color:"#C8102E"},
+  {name:"경희대",  short:"경희",color:"#006400"},{name:"이화여대",short:"이화",color:"#7B2D8B"},
+  {name:"동국대",  short:"동국",color:"#FF6B00"},{name:"홍익대",  short:"홍익",color:"#1A237E"},
+  {name:"숙명여대",short:"숙명",color:"#880E4F"},{name:"숭실대",  short:"숭실",color:"#1565C0"},
+  {name:"국민대",  short:"국민",color:"#2E7D32"},{name:"세종대",  short:"세종",color:"#4A148C"},
+  {name:"건국대",  short:"건국",color:"#BF360C"},{name:"광운대",  short:"광운",color:"#006064"},
+  {name:"덕성여대",short:"덕성",color:"#AD1457"},{name:"서울시립대",short:"시립",color:"#37474F"},
+  {name:"명지대",  short:"명지",color:"#1B5E20"},{name:"상명대",  short:"상명",color:"#6A1B9A"},
+];
+const TITLES=[
+  [0, "아직무명(공부나해라)"],[1,"등산초짜🥾"],[2,"산맛좀봤다😏"],
+  [3,"산에미쳐가는중🔥"],[4,"산을따먹는자😈"],[6,"서울산신(山神)👹"],[10,"서울산전체지배자👑"],
+];
+const FIRST_MSGS=[
+  (u,m)=>`${u}가 ${m}을(를) 따먹었습니다 🚩`,
+  (u,m)=>`${m}이(가) ${u}에게 따먹혔습니다`,
+  (u,m)=>`${u}, ${m} 따먹기 성공`,
+  (u,m)=>`역사적 사건: ${u}가 ${m}을(를) 따먹다`,
+];
+const RETAKE_MSGS=[
+  (u,m,p)=>`${u}가 ${p}에게서 ${m}을(를) 빼앗아 따먹음`,
+  (u,m,p)=>`${m}: ${p} → ${u} (따먹기 완료)`,
+  (u,m,p)=>`${p}이 따먹던 ${m}을(를) ${u}가 다시 따먹음`,
+];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+let mountains=MOUNTAINS.map(m=>({...m,owner:null,conquerCount:0}));
+[["서울대",4],["고려대",1],["연세대",9],["동국대",12]].forEach(([u,id])=>{
+  const m=mountains.find(x=>x.id===id);m.owner=u;m.conquerCount=1;
+});
+let feed=[
+  {date:"5.01",uni:"연세대",mtn:"백악산",prev:null,gps:true},
+  {date:"4.28",uni:"동국대",mtn:"남산",prev:null,gps:true},
+  {date:"4.25",uni:"고려대",mtn:"북한산",prev:null,gps:true},
+  {date:"4.22",uni:"서울대",mtn:"관악산",prev:null,gps:true},
+];
+let lat=null,lng=null,gpsOn=false,targetId=null,gpsOk=false;
+const RADIUS=500;
+
+// 방문자 카운터 랜덤 올라가는 척
+let vc=1337+Math.floor(Math.random()*300);
+document.getElementById("vcnt").textContent=String(vc).padStart(4,"0");
+
+function hav(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180;const e=Math.sin(r(c-a)/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(r(d-b)/2)**2;return R*2*Math.atan2(Math.sqrt(e),Math.sqrt(1-e));}
+function fd(m){return m<1000?Math.round(m)+"m":(m/1000).toFixed(1)+"km";}
+function getColor(n){return(UNIS.find(u=>u.name===n)||{}).color||"#888";}
+function getShort(n){return(UNIS.find(u=>u.name===n)||{}).short||n.slice(0,2);}
+function getTitle(n){let t=TITLES[0][1];for(const[m,l]of TITLES){if(n>=m)t=l;}return t;}
+
+function startGPS(){
+  if(!navigator.geolocation){document.getElementById("gps-info").textContent="GPS지원안함ㅠ";return;}
+  const btn=document.getElementById("gps-btn");
+  btn.textContent="확인중..";btn.disabled=true;
+  document.getElementById("gps-info").textContent="브라우저팝업에서 허용눌러주세요!!";
+  navigator.geolocation.watchPosition(onOk,onErr,{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+}
+function onOk(p){
+  lat=p.coords.latitude;lng=p.coords.longitude;gpsOn=true;
+  const acc=Math.round(p.coords.accuracy);
+  document.getElementById("gps-dot").className="gps-dot on";
+  document.getElementById("gps-label").textContent="GPS연결됨(±"+acc+"m)";
+  document.getElementById("gps-btn").textContent="갱신중";
+  document.getElementById("gps-coords").textContent="> lat:"+lat.toFixed(4)+" lng:"+lng.toFixed(4);
+  const sorted=mountains.map(m=>({...m,dist:hav(lat,lng,m.lat,m.lng)})).sort((a,b)=>a.dist-b.dist);
+  const inRange=sorted.filter(m=>m.dist<=RADIUS);
+  if(inRange.length>0){
+    document.getElementById("near-banner").classList.add("show");
+    document.getElementById("near-title").textContent="🚨 "+inRange[0].name+"근처!! ("+fd(inRange[0].dist)+") 지금 따먹을 수 있음 🚨";
+    document.getElementById("near-sub").textContent="아래 카드에서 따먹기 버튼 누르세요";
+    document.getElementById("gps-info").textContent="근처산발견!! 카드클릭하세요";
+  }else{
+    document.getElementById("near-banner").classList.remove("show");
+    document.getElementById("gps-info").innerHTML="제일가까운산: <b>"+sorted[0].name+"</b>("+fd(sorted[0].dist)+")<br>500m이내로이동해야따먹기가능";
+  }
+  renderAll();
+}
+function onErr(e){
+  const m={1:"위치거부됨(설정가서허용)",2:"신호없음",3:"시간초과"};
+  document.getElementById("gps-dot").className="gps-dot err";
+  document.getElementById("gps-label").textContent="GPS오류ㅠ";
+  document.getElementById("gps-info").textContent=m[e.code]||"오류발생";
+  document.getElementById("gps-btn").disabled=false;
+  document.getElementById("gps-btn").textContent="📡 다시시도";
+}
+
+function openModal(id){
+  targetId=id;
+  const m=mountains.find(x=>x.id===id);
+  document.getElementById("modal-title").textContent=m.emoji+" "+m.name+" 따먹기!";
+  document.getElementById("modal-desc").textContent=m.owner
+    ?"지금 "+m.owner+"꺼임("+m.conquerCount+"번주인바뀜). 빼앗으면걔네점수깎임ㅋ"
+    :"아직아무도안건든산. 최초따먹기의영광!!";
+  document.getElementById("modal-uni").innerHTML='<option value="">학교선택하세요</option>'+
+    UNIS.map(u=>'<option value="'+u.name+'">'+u.name+'</option>').join("");
+  checkGps(m);
+  document.getElementById("modal-overlay").classList.add("show");
+}
+function checkGps(m){
+  const el=document.getElementById("modal-gps"),btn=document.getElementById("confirm-btn");
+  if(!gpsOn){el.className="modal-gps fail";el.textContent="❌ GPS꺼짐 - 먼저GPS켜세요!!";btn.disabled=true;gpsOk=false;return;}
+  const dist=hav(lat,lng,m.lat,m.lng);
+  if(dist<=RADIUS){el.className="modal-gps ok";el.textContent="✅ GPS인증완료!! "+fd(dist)+" - 따먹을수있음!!";btn.disabled=false;gpsOk=true;}
+  else{el.className="modal-gps fail";el.textContent="❌ 너무멀어요!! "+fd(dist)+" - 500m이내로와야함ㅠ";btn.disabled=true;gpsOk=false;}
+}
+function closeModal(){document.getElementById("modal-overlay").classList.remove("show");targetId=null;}
+function closeModalOutside(e){if(e.target===document.getElementById("modal-overlay"))closeModal();}
+function doConquer(){
+  if(!gpsOk)return;
+  const sel=document.getElementById("modal-uni").value;
+  if(!sel){showToast("학교선택하세요!!");return;}
+  const m=mountains.find(x=>x.id===targetId);
+  const prev=m.owner;
+  if(prev===sel){showToast("이미우리산임ㅋ");return;}
+  m.owner=sel;m.conquerCount++;
+  const now=new Date();
+  feed.unshift({date:(now.getMonth()+1)+"."+String(now.getDate()).padStart(2,"0"),uni:sel,mtn:m.name,prev:prev||null,gps:true});
+  closeModal();renderAll();showTab("feed");
+  const cnt=mountains.filter(x=>x.owner===sel).length;
+  const title=getTitle(cnt);
+  showToast((prev?"🚩 "+sel+"이 "+prev+"한테서 "+m.name+"빼앗음!!":"⚔️ "+sel+"이 "+m.name+"따먹음!!")+" 칭호:\""+title+"\"");
+}
+
+function renderAll(){renderMountains();renderRanking();renderFeed();}
+
+function renderMountains(){
+  const q=document.getElementById("search-input").value;
+  const f=document.getElementById("filter-status").value;
+  let list=[...mountains].sort((a,b)=>b.alt-a.alt);
+  if(q)list=list.filter(m=>m.name.includes(q));
+  if(f==="owned")list=list.filter(m=>m.owner);
+  if(f==="virgin")list=list.filter(m=>!m.owner);
+  document.getElementById("stat-conquered").textContent=mountains.filter(m=>m.owner).length;
+  document.getElementById("stat-virgin").textContent=mountains.filter(m=>!m.owner).length;
+  const nb=gpsOn?mountains.filter(m=>hav(lat,lng,m.lat,m.lng)<=RADIUS).map(m=>m.id):[];
+
+  document.getElementById("mountain-grid").innerHTML=list.map(m=>{
+    const isN=nb.includes(m.id);
+    const dist=(gpsOn&&lat!==null)?hav(lat,lng,m.lat,m.lng):null;
+    const distHtml=dist!==null?'<div class="mtn-dist '+(isN?"close":"")+'">📍 '+(isN?"지금따먹기가능! ":"")+fd(dist)+'</div>':"";
+    const oc=m.owner?getColor(m.owner):"#aaa";
+    const barColor=m.owner?oc:"#aaaaaa";
+    const ownerLabel=m.owner?m.owner+"꺼":"순결한산🌿";
+    const ownerBg=m.owner?oc+"28":"#eee";
+    const ownerTxt=m.owner?oc:"#888";
+    const times=m.conquerCount>0?m.conquerCount+"번주인바뀜":"아직순결";
+    const bc=isN?"conquer-btn gps-ready":(gpsOn?"conquer-btn locked":"conquer-btn");
+    const bt=isN?"⚡ 지금따먹기!!":(gpsOn?"🔒 못따먹음":(m.owner?"🔥 빼앗기":"⚔️ 따먹기"));
+    const cl=isN||!gpsOn;
+    return '<div class="mtn-card '+(isN?"nearby":"")+'" '+(cl?'onclick="openModal('+m.id+')"':'')+'>'+
+      '<div class="mtn-top-bar" style="background:'+barColor+'"></div>'+
+      '<div class="mtn-body">'+
+        '<div class="mtn-head"><span class="mtn-emoji">'+m.emoji+'</span><span class="mtn-alt">'+m.alt+'m</span></div>'+
+        '<div class="mtn-name">'+m.name+'</div>'+
+        '<div class="mtn-loc">'+m.loc+'</div>'+
+        distHtml+
+        '<span class="owner-tag" style="background:'+ownerBg+';color:'+ownerTxt+'">'+ownerLabel+'</span>'+
+        '<div class="mtn-history">'+times+'</div>'+
+        '<button class="'+bc+'" '+(cl?'onclick="openModal('+m.id+');event.stopPropagation()"':'')+'>'+bt+'</button>'+
+      '</div></div>';
+  }).join("");
+}
+
+function renderRanking(){
+  const stats={};
+  UNIS.forEach(u=>stats[u.name]={count:0,mtns:[]});
+  mountains.forEach(m=>{if(m.owner&&stats[m.owner]){stats[m.owner].count++;stats[m.owner].mtns.push(m.name);}});
+  const sorted=Object.entries(stats).sort((a,b)=>b[1].count-a[1].count);
+  document.getElementById("uni-list").innerHTML=sorted.map(([uni,s],i)=>{
+    const color=getColor(uni),short=getShort(uni),title=getTitle(s.count);
+    const crown=i===0&&s.count>0?"👑":"";
+    return '<div class="uni-row">'+
+      '<div class="rank-label">'+( crown||String(i+1) )+'</div>'+
+      '<div class="uni-circle" style="background:'+color+'">'+short+'</div>'+
+      '<div class="uni-info">'+
+        '<div class="uni-name">'+uni+'</div>'+
+        '<div class="uni-title" style="color:'+color+'">'+title+'</div>'+
+        '<div class="uni-mtns">'+(s.mtns.length?s.mtns.join(", "):"없음ㅠ")+'</div>'+
+      '</div>'+
+      '<div class="uni-score" style="color:'+(s.count>0?color:"#ccc")+'">'+s.count+'개</div>'+
+      '</div>';
+  }).join("");
+}
+
+function renderFeed(){
+  document.getElementById("feed-list").innerHTML=feed.map(f=>{
+    const color=getColor(f.uni);
+    const msg=f.prev?pick(RETAKE_MSGS)(f.uni,f.mtn,f.prev):pick(FIRST_MSGS)(f.uni,f.mtn);
+    const tagTxt=f.prev?f.prev+"한테서탈환":"최초따먹기";
+    const tagColor=f.prev?"#cc0000":"#008000";
+    return '<div class="feed-item">'+
+      '<div class="feed-date">📅 '+f.date+'</div>'+
+      '<div class="feed-text"><strong style="color:'+color+'">'+msg+'</strong></div>'+
+      '<div class="feed-tags">'+
+        '<span class="feed-tag" style="color:'+tagColor+'">'+tagTxt+'</span>'+
+        (f.gps?'<span class="feed-gps">GPS인증됨✅</span>':'')+
+      '</div></div>';
+  }).join("");
+}
+
+function showTab(name){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("show"));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.getElementById("tab-"+name).classList.add("show");
+  const idx=["mountains","ranking","feed"].indexOf(name);
+  if(idx>=0)document.querySelectorAll(".tab")[idx].classList.add("active");
+}
+function showToast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),4000);
+}
+renderAll();
+</script>
+</body>
+</html>
